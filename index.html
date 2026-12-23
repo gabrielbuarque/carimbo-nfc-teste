@@ -1,0 +1,30 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Teste do carimbo NFC</title>
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:Poppins,system-ui,sans-serif;background:#2B1660;color:#171719;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+main{width:100%;max-width:380px;background:#fff;border-radius:24px;padding:24px;box-shadow:5px 5px 0 #F4B512;text-align:center}
+svg{width:56px;height:56px}h1{font-size:22px;margin:8px 0 4px}p{font-size:14px;color:#52525C;min-height:44px}
+#card{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0}
+.s{aspect-ratio:1;border:2px dashed #B9A3FF;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#B9A3FF}
+.s.on{background:#7541EE;border:2px solid #171719;color:#F4B512;box-shadow:3px 3px 0 #FB517A;font-size:22px}
+.s.new{animation:p .6s cubic-bezier(.2,2,.4,1)}@keyframes p{from{transform:scale(2.2) rotate(-25deg);opacity:0}}
+button{background:none;border:0;color:#6E6E7C;text-decoration:underline;font:inherit;font-size:12px;padding:12px}
+</style></head><body><main>
+<svg viewBox="0 0 861 861" aria-label="IndiqAI"><rect width="861" height="861" rx="108" fill="#7541EE"/><path fill="#FB517A" d="M451 685H206c-31 0-57-26-57-57s26-58 57-58h245c32 0 58 26 58 58s-26 57-58 57Z"/><path fill="#F4B512" d="M652 685c-20 0-39-10-50-28L431 373 255 658c-16 27-52 35-79 18s-35-52-18-79l225-364c10-17 29-27 49-27 20 0 39 11 49 28l220 364c17 27 8 62-19 79-9 5-20 8-30 8Z"/><circle cx="652" cy="237" r="61" fill="#FB517A"/><rect x="594" y="303" width="115" height="382" rx="57" fill="#F4B512"/></svg>
+<h1>Cartão fidelidade</h1><p id="msg" role="status"></p><div id="card"></div>
+<button id="reset">Zerar teste</button>
+</main><script>
+const KEY='carimbo-teste',TOTAL=10,WAIT=30000;
+let mem={n:0,t:0};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||mem}catch(e){return mem}};
+const save=d=>{mem=d;try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}};
+function draw(n,fresh){card.innerHTML='';for(let i=1;i<=TOTAL;i++){const d=document.createElement('div');d.className='s'+(i<=n?' on':'')+(fresh&&i===n?' new':'');d.textContent=i<=n?'★':i;card.appendChild(d)}}
+function stamp(){const d=load(),now=Date.now();let fresh=false;
+ if(d.n>=TOTAL)msg.textContent='Cartão completo. Prêmio liberado!';
+ else if(now-d.t<WAIT)msg.textContent='Você acabou de carimbar. Aguarde '+Math.ceil((WAIT-now+d.t)/1000)+' s.';
+ else{d.n++;d.t=now;save(d);fresh=true;msg.textContent=d.n>=TOTAL?'Cartão completo. Prêmio liberado!':'Carimbado! Faltam '+(TOTAL-d.n)+'.';navigator.vibrate&&navigator.vibrate(80)}
+ draw(d.n,fresh)}
+reset.onclick=()=>{save({n:0,t:0});draw(0);msg.textContent='Zerado. Aproxime o carimbo de novo.'};
+if(new URLSearchParams(location.search).has('c'))stamp();else{draw(load().n);msg.textContent='Aproxime o carimbo para marcar.'}
+</script></body></html>
