@@ -10,7 +10,12 @@ svg{width:56px;height:56px}h1{font-size:22px;margin:8px 0 4px}p{font-size:14px;c
 .s.on{background:#7541EE;border:2px solid #171719;color:#F4B512;box-shadow:3px 3px 0 #FB517A;font-size:22px}
 .s.new{animation:p .6s cubic-bezier(.2,2,.4,1)}@keyframes p{from{transform:scale(2.2) rotate(-25deg);opacity:0}}
 button{background:none;border:0;color:#6E6E7C;text-decoration:underline;font:inherit;font-size:12px;padding:12px}
-</style></head><body><main>
+.s.wait{opacity:.999}
+#isle{position:fixed;top:10px;left:50%;width:120px;height:34px;margin-left:-60px;background:#000;border-radius:40px;color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;font-weight:600;overflow:hidden;opacity:0;z-index:3;pointer-events:none}
+#isle span{opacity:0;white-space:nowrap}
+.ring{position:fixed;top:27px;left:50%;width:60px;height:60px;margin:-30px;border:3px solid #F4B512;border-radius:50%;pointer-events:none;z-index:2}
+.fly{position:fixed;left:0;top:0;border-radius:50%;background:#7541EE;border:3px solid #F4B512;color:#F4B512;display:flex;align-items:center;justify-content:center;z-index:4;pointer-events:none;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+</style></head><body><div id="isle" aria-hidden="true"><b style="color:#F4B512">★</b><span>Selo recebido</span></div><main>
 <svg viewBox="0 0 861 861" aria-label="IndiqAI"><rect width="861" height="861" rx="108" fill="#7541EE"/><path fill="#FB517A" d="M451 685H206c-31 0-57-26-57-57s26-58 57-58h245c32 0 58 26 58 58s-26 57-58 57Z"/><path fill="#F4B512" d="M652 685c-20 0-39-10-50-28L431 373 255 658c-16 27-52 35-79 18s-35-52-18-79l225-364c10-17 29-27 49-27 20 0 39 11 49 28l220 364c17 27 8 62-19 79-9 5-20 8-30 8Z"/><circle cx="652" cy="237" r="61" fill="#FB517A"/><rect x="594" y="303" width="115" height="382" rx="57" fill="#F4B512"/></svg>
 <h1>Cartão fidelidade</h1><p id="msg" role="status"></p><div id="card"></div>
 <button id="reset">Zerar teste</button>
@@ -20,11 +25,27 @@ let mem={n:0,t:0};
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||mem}catch(e){return mem}};
 const save=d=>{mem=d;try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}};
 function draw(n,fresh){card.innerHTML='';for(let i=1;i<=TOTAL;i++){const d=document.createElement('div');d.className='s'+(i<=n?' on':'')+(fresh&&i===n?' new':'');d.textContent=i<=n?'★':i;card.appendChild(d)}}
+async function receive(n){
+ const slot=card.children[n-1];if(matchMedia('(prefers-reduced-motion:reduce)').matches||!slot.animate)return draw(n);
+ const spring='cubic-bezier(.2,1.4,.35,1)';
+ isle.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1)'}],{duration:250,fill:'forwards',easing:spring});
+ for(let i=0;i<3;i++){const r=document.createElement('i');r.className='ring';document.body.appendChild(r);r.animate([{transform:'scale(.5)',opacity:1},{transform:'scale(6)',opacity:0}],{duration:900,delay:i*180,fill:'both',easing:'ease-out'}).onfinish=()=>r.remove()}
+ await isle.animate([{width:'120px',marginLeft:'-60px',height:'34px'},{width:'220px',marginLeft:'-110px',height:'52px'}],{duration:450,delay:150,fill:'forwards',easing:spring}).finished;
+ isle.querySelector('span').animate([{opacity:0},{opacity:1}],{duration:200,fill:'forwards'});
+ const b=slot.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2,W=110;
+ const f=document.createElement('div');f.className='fly';f.textContent='★';Object.assign(f.style,{width:W+'px',height:W+'px',fontSize:'52px'});document.body.appendChild(f);
+ const at=(x,y,sc,rot)=>`translate(${x-W/2}px,${y-W/2}px) scale(${sc}) rotate(${rot}deg)`;
+ await f.animate([{transform:at(innerWidth/2,30,.2,-90),opacity:0},{transform:at(innerWidth/2,innerHeight*.3,1.15,8),opacity:1,offset:.45},{transform:at(innerWidth/2,innerHeight*.3,1,0),opacity:1,offset:.65},{transform:at(cx,cy,b.width/W,0),opacity:1}],{duration:1100,fill:'forwards',easing:'cubic-bezier(.5,0,.2,1)'}).finished;
+ draw(n,true);f.remove();navigator.vibrate&&navigator.vibrate([40,40,80]);
+ document.querySelector('main').animate([{transform:'scale(1)'},{transform:'scale(.965)'},{transform:'scale(1)'}],{duration:320,easing:spring});
+ await new Promise(r=>setTimeout(r,900));
+ isle.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.5)'}],{duration:300,fill:'forwards'});
+}
 function stamp(){const d=load(),now=Date.now();let fresh=false;
  if(d.n>=TOTAL)msg.textContent='Cartão completo. Prêmio liberado!';
  else if(now-d.t<WAIT)msg.textContent='Você acabou de carimbar. Aguarde '+Math.ceil((WAIT-now+d.t)/1000)+' s.';
- else{d.n++;d.t=now;save(d);fresh=true;msg.textContent=d.n>=TOTAL?'Cartão completo. Prêmio liberado!':'Carimbado! Faltam '+(TOTAL-d.n)+'.';navigator.vibrate&&navigator.vibrate(80)}
- draw(d.n,fresh)}
+ else{d.n++;d.t=now;save(d);fresh=true;msg.textContent=d.n>=TOTAL?'Cartão completo. Prêmio liberado!':'Carimbado! Faltam '+(TOTAL-d.n)+'.';}
+ if(fresh){draw(d.n-1);receive(d.n)}else draw(d.n)}
 reset.onclick=()=>{save({n:0,t:0});draw(0);msg.textContent='Zerado. Aproxime o carimbo de novo.'};
 if(new URLSearchParams(location.search).has('c'))stamp();else{draw(load().n);msg.textContent='Aproxime o carimbo para marcar.'}
 </script></body></html>
